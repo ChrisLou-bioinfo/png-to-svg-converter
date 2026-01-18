@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PNG to SVG Converter - 在线图片转矢量工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        .upload-area.has-file {
+            border-style: solid;
+            border-color: #10b981;
+        }
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            color: #667eea;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .upload-hint {
+            color: #999;
+            font-size: 14px;
+        }
+        #fileInput { display: none; }
+        .preset-section {
+            margin: 25px 0;
+        }
+        .preset-label {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: block;
+        }
+        .preset-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .preset-option {
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .preset-option:hover {
+            border-color: #667eea;
+        }
+        .preset-option.selected {
+            border-color: #667eea;
+            background: #f0f2ff;
+            color: #667eea;
+            font-weight: 600;
+        }
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        .convert-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .convert-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .progress-section {
+            display: none;
+            margin-top: 25px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        .result-section {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+        .result-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #10b981;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .metric-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 5px;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+        }
+        .download-btn {
+            width: 100%;
+            padding: 12px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .download-btn:hover {
+            background: #059669;
+        }
+        .error-message {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            color: #dc2626;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 PNG to SVG Converter</h1>
+        <p class="subtitle">将图片转换为高质量矢量图 | Professional Image Vectorization</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">点击或拖拽上传图片</div>
+            <div class="upload-hint">支持 PNG, JPG, JPEG (最大50MB)</div>
+            <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.PNG,.JPG,.JPEG">
+        </div>
+        
+        <div class="preset-section">
+            <label class="preset-label">选择质量预设</label>
+            <div class="preset-options" id="presetOptions">
+                <div class="preset-option" data-preset="clean">
+                    <div>Clean</div>
+                    <div style="font-size:11px;color:#999">最小文件</div>
+                </div>
+                <div class="preset-option selected" data-preset="balanced">
+                    <div>Balanced</div>
+                    <div style="font-size:11px;color:#999">推荐</div>
+                </div>
+                <div class="preset-option" data-preset="detailed">
+                    <div>Detailed</div>
+                    <div style="font-size:11px;color:#999">高细节</div>
+                </div>
+                <div class="preset-option" data-preset="ultra">
+                    <div>Ultra</div>
+                    <div style="font-size:11px;color:#999">超高质量</div>
+                </div>
+            </div>
+        </div>
+        
+        <button class="convert-btn" id="convertBtn" disabled>开始转换</button>
+        
+        <div class="progress-section" id="progressSection">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">处理中...</div>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-title">✅ 转换完成！</div>
+            <div class="metrics">
+                <div class="metric-item">
+                    <div class="metric-label">质量评分</div>
+                    <div class="metric-value" id="metricScore">--</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">SSIM</div>
+                    <div class="metric-value" id="metricSsim">--</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">PSNR</div>
+                    <div class="metric-value" id="metricPsnr">--</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">文件大小</div>
+                    <div class="metric-value" id="metricSize">--</div>
+                </div>
+            </div>
+            <button class="download-btn" id="downloadBtn">下载 SVG</button>
+        </div>
+        
+        <div class="error-message" id="errorMessage"></div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressSection = document.getElementById('progressSection');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultSection = document.getElementById('resultSection');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let selectedPreset = 'balanced';
+        let currentJobId = null;
+        let currentFilename = null;
+        
+        // Preset selection
+        document.querySelectorAll('.preset-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.preset-option').forEach(o => o.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedPreset = option.dataset.preset;
+            });
+        });
+        
+        // Upload area events
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                showError('请上传 PNG 或 JPG 图片');
+                return;
+            }
+            
+            if (file.size > 50 * 1024 * 1024) {
+                showError('文件大小不能超过 50MB');
+                return;
+            }
+            
+            currentFile = file;
+            uploadArea.classList.add('has-file');
+            uploadArea.querySelector('.upload-text').textContent = file.name;
+            uploadArea.querySelector('.upload-hint').textContent = formatFileSize(file.size);
+            convertBtn.disabled = false;
+            hideError();
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes < 1024 * 1024) {
+                return (bytes / 1024).toFixed(1) + ' KB';
+            }
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+        
+        // Convert button
+        convertBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            convertBtn.disabled = true;
+            progressSection.style.display = 'block';
+            resultSection.style.display = 'none';
+            hideError();
+            
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            formData.append('preset', selectedPreset);
+            formData.append('evaluate', 'true');
+            
+            try {
+                progressFill.style.width = '30%';
+                progressText.textContent = '正在转换...';
+                
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || '转换失败');
+                }
+                
+                currentJobId = data.job_id;
+                currentFilename = data.output_file;
+                
+                progressFill.style.width = '100%';
+                progressText.textContent = '完成！';
+                
+                // Show results
+                setTimeout(() => {
+                    progressSection.style.display = 'none';
+                    showResults(data);
+                }, 500);
+                
+            } catch (error) {
+                showError('转换失败: ' + error.message);
+                progressSection.style.display = 'none';
+                convertBtn.disabled = false;
+            }
+        });
+        
+        function showResults(data) {
+            const metrics = data.metrics || {};
+            
+            document.getElementById('metricScore').textContent = 
+                metrics.score ? metrics.score.toFixed(1) + '/100' : 'N/A';
+            document.getElementById('metricSsim').textContent = 
+                metrics.ssim ? metrics.ssim.toFixed(4) : 'N/A';
+            document.getElementById('metricPsnr').textContent = 
+                metrics.psnr ? metrics.psnr.toFixed(1) + ' dB' : 'N/A';
+            document.getElementById('metricSize').textContent = 
+                data.result?.file_size_mb ? data.result.file_size_mb + ' MB' : 'N/A';
+            
+            resultSection.style.display = 'block';
+        }
+        
+        // Download button
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if (currentFilename) {
+                window.location.href = `/download/${currentFilename}`;
+            }
+        });
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+        
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
